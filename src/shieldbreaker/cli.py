@@ -26,6 +26,20 @@ def main(argv=None):
     )
     export.add_argument("--manifest", required=True)
     export.add_argument("--output-dir", required=True)
+    export.add_argument(
+        "--prompt-file", help="Optional UTF-8 prompt to preserve verbatim"
+    )
+    reconstruct = sub.add_parser(
+        "semantic-reconstruct",
+        help="Submit stimulus logs to GPT-5.4 and write an annotated manifest",
+    )
+    reconstruct.add_argument("--manifest", required=True)
+    reconstruct.add_argument(
+        "--output-dir", required=True, help="New directory for this run"
+    )
+    reconstruct.add_argument(
+        "--prompt-file", help="Optional UTF-8 prompt to preserve verbatim"
+    )
     sim = sub.add_parser(
         "simulate",
         help="Run abstract synthetic experiments, not commercial EDR executions",
@@ -63,7 +77,11 @@ def main(argv=None):
     elif args.command == "semantic-requests":
         from shieldbreaker.pipeline import export_semantic_requests
 
-        export_semantic_requests(args.manifest, args.output_dir)
+        export_semantic_requests(args.manifest, args.output_dir, args.prompt_file)
+    elif args.command == "semantic-reconstruct":
+        from shieldbreaker.pipeline import reconstruct_manifest
+
+        print(reconstruct_manifest(args.manifest, args.output_dir, args.prompt_file))
     else:
         from shieldbreaker.experiments.run import run_studies
 

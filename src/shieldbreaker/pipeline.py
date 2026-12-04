@@ -25,7 +25,8 @@ from shieldbreaker.analysis.temporal import (
 from shieldbreaker.analysis.semantics import (
     validate_reconstruction,
     reconstruction_request,
-    PROMPT_ID,
+    load_prompt,
+    reconstruct,
 )
 from shieldbreaker.analysis.recurrence import estimate_recurrence, evaluate_held_out
 from shieldbreaker.analysis.evaluation import (
@@ -158,6 +159,11 @@ def run_analysis(
             annotation = json.loads(
                 Path(row["annotation"]).read_text(encoding="utf-8-sig")
             )
+            if (
+                "execution_id" in annotation
+                and annotation["execution_id"] != row["execution_id"]
+            ):
+                raise ValueError("Semantic annotation belongs to a different execution")
             behaviors = validate_reconstruction(annotation, stimulus)
             observations.append(
                 {
@@ -173,6 +179,8 @@ def run_analysis(
                     "interval_tolerance": tolerance,
                     "scoreable": bool(windows),
                     "semantic_prompt_id": annotation.get("prompt_id"),
+                    "semantic_model": annotation.get("model"),
+                    "semantic_response_id": annotation.get("response_id"),
                     "unsupported_conclusions": annotation["unsupported_conclusions"],
                 }
             )
@@ -228,6 +236,13 @@ def run_analysis(
     write_json(
         out / "condition_summaries.json", trace_distribution_summary(distribution)
     )
+    prompt_ids = sorted(
+        {
+            row["semantic_prompt_id"]
+            for row in observations
+            if isinstance(row["semantic_prompt_id"], str)
+        }
+    )
     write_json(
         out / "run_metadata.json",
         {
@@ -237,7 +252,8 @@ def run_analysis(
                 Path(manifest_path).read_bytes()
             ).hexdigest(),
             "config": config.to_dict(),
-            "semantic_prompt_id": PROMPT_ID,
+            "semantic_prompt_id": prompt_ids[0] if len(prompt_ids) == 1 else None,
+            "semantic_prompt_ids": prompt_ids,
             "association": "nonempty closed-interval intersection; no causal or persistent response identity claim",
             "inventory_unit": metrics["candidate_unit"],
             "scope": "New measurements only; does not reconstruct missing historical commercial inventories/results",
@@ -246,8 +262,9 @@ def run_analysis(
     return metrics
 
 
-def export_semantic_requests(manifest_path, output_dir):
+def export_semantic_requests(manifest_path, output_dir, prompt_path=None):
     manifest = load_manifest(manifest_path)
+    prompt, prompt_source = load_prompt(prompt_path)
     for index, row in enumerate(manifest["traces"]):
         if row["condition"] == "stimulated":
             _, stimulus = read_execution(row, manifest)
@@ -255,6 +272,33 @@ def export_semantic_requests(manifest_path, output_dir):
                 Path(output_dir) / f"{index:05d}.json",
                 {
                     "execution_id": row["execution_id"],
-                    **reconstruction_request(stimulus),
+                    **reconstruction_request(stimulus, prompt, prompt_source),
                 },
             )
+
+
+def reconstruct_manifest(manifest_path, output_dir, prompt_path=None, *, client=None):
+    manifest = load_manifest(manifest_path)
+    prompt, prompt_source = load_prompt(prompt_path)
+    out = Path(output_dir).resolve()
+    if client is None:
+        try:
+            from openai import OpenAI
+        except ImportError as exc:
+            raise ValueError("Install ShieldBreaker with the [semantic] extra") from exc
+        client = OpenAI()
+    # Give each run its own directory so a retry cannot change a prior manifest.
+    out.mkdir(parents=True, exist_ok=False)
+    (out / "prompt.txt").write_bytes(prompt.encode("utf-8"))
+    for index, row in enumerate(manifest["traces"]):
+        if row["condition"] != "stimulated":
+            continue
+        _, stimulus = read_execution(row, manifest)
+        request = reconstruction_request(stimulus, prompt, prompt_source)
+        annotation_path = out / "annotations" / f"{index:05d}.json"
+        annotation = reconstruct(stimulus, request, client)
+        write_json(annotation_path, {"execution_id": row["execution_id"], **annotation})
+        row["annotation"] = str(annotation_path)
+    derived_manifest = out / "annotated-manifest.json"
+    write_json(derived_manifest, manifest)
+    return derived_manifest

@@ -7,10 +7,15 @@ from shieldbreaker.experiments.discrimination import (
 )
 from shieldbreaker.experiments.connected import generate, rank_guidance
 from shieldbreaker.experiments.adaptation import (
+    BASE_DECODER,
+    DRIFT_REMAP,
     HYPOTHESES,
     INPUTS,
+    calibrate_decoder,
+    decode,
     evaluate_rule,
     fit_hypothesis,
+    response_traces,
     run,
 )
 from shieldbreaker.experiments.component import generate as component_records
@@ -77,3 +82,20 @@ def test_logic_grammar_and_total_adaptation_budget(tmp_path):
         for r in rows
         if r["method"] != "frozen" and not r["accepted"]
     )
+
+
+def test_representation_drift_changes_tokens_and_preserves_semantic_labels():
+    import numpy as np
+
+    truth = evaluate_rule(INPUTS, (2, 5), "AND")
+    ordinary = response_traces(np.random.default_rng(1), truth, {})
+    drifted = response_traces(np.random.default_rng(1), truth, DRIFT_REMAP)
+    assert all(
+        before[0::2] == after[0::2] and before[1] != after[1]
+        for before, after in zip(ordinary, drifted)
+    )
+    controls = np.tile([False, True], 8)
+    observed_controls = response_traces(np.random.default_rng(2), controls, DRIFT_REMAP)
+    calibrated = calibrate_decoder(observed_controls, controls)
+    assert np.array_equal(decode(drifted, calibrated), decode(ordinary, BASE_DECODER))
+    assert not np.array_equal(decode(drifted, BASE_DECODER), truth)
