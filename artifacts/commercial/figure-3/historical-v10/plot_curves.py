@@ -41,7 +41,7 @@ PRODUCTS = {
     "Falcon": {
         "summary": BASE / "falcon_event_nll_p99.5_bin1_m30_p30_summary.csv",
         "color": "#D95F02",
-        "threshold": 4.924742305279,
+        "threshold": 5.52,  # Value displayed in the submitted Figure 3.
         "marker": "^",
     },
     "Kaspersky": {
@@ -112,7 +112,7 @@ def main() -> int:
             label=f"{product} threshold ({meta['threshold']:.2f})",
         )
         handles[f"{product} median"] = line
-        handles[f"{product} threshold ({meta['threshold']:.2f})"] = threshold
+        handles[f"{product} threshold"] = threshold
 
     handles["Attack end"] = ax.axvline(
         0,
@@ -140,8 +140,8 @@ def main() -> int:
     add_group(ax, handles, ["Kaspersky median", "IQR"], 0.285, 0.985)
 
     # Move only the two red-marked v4b groups into the yellow target areas.
-    add_group(ax, handles, ["Elastic threshold (6.94)", "Falcon threshold (4.92)"], 0.565, 0.975)
-    add_group(ax, handles, ["Kaspersky threshold (8.21)", "Attack end"], 0.775, 0.975)
+    add_group(ax, handles, ["Elastic threshold", "Falcon threshold"], 0.565, 0.975)
+    add_group(ax, handles, ["Kaspersky threshold", "Attack end"], 0.775, 0.975)
 
     plt.tight_layout()
     OUT_DIR.mkdir(parents=True, exist_ok=True)

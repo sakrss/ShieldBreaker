@@ -7,7 +7,7 @@ This collection accompanies Figures 2–4 and Table II of *ShieldBreaker: Differ
 | Figure 2, trace-level p99.5 | [Three Overleaf panels](figure-2/overleaf/) and an [earlier Top-10 study](figure-2/historical-top10/) | The Overleaf panels show all nine published medians. The historical CSVs use a different statistic. Recomputing the submitted distributions requires the final p99.5 score per trace, product and condition. |
 | Figure 3, one-second bins around behavior end | [Submitted panel](figure-3/submitted-panel.png), [Overleaf figure](figure-3/overleaf/three_edr_event_p995.pdf), [three historical CSVs](figure-3/historical-v10/data/) and [v10 plotting script](figure-3/historical-v10/plot_curves.py) | The historical median, Q1 and Q3 match the submitted curves at all 61 bins for Elastic and Falcon, and at 59 of 61 bins for Kaspersky. The final Kaspersky values and Falcon threshold calibration need their source records. |
 | Figure 4, aligned heatmaps | [Three Overleaf panels](figure-4/overleaf/) and the [earlier v7 plotting bundle](figure-4/historical-v7/) | The three Overleaf heatmap images match the embedded images on page 7 pixel for pixel. The final score matrices and sample selection for the reported 2,000 training samples per product remain unavailable. |
-| Table II, alert and anomaly status for paired variants | [Historical case summary](table-II/three_edr_variant_anomaly_disappearance_standard.csv) | The expected alert field reproduces the published no-alert totals and intersections. Verifying the alert–anomaly contingency requires the observed alert and anomaly decisions for each case and product. |
+| Table II, alert and anomaly status for paired variants | [Counts reported in the manuscript](table-II/manuscript_contingency_counts.csv) and [historical case summary](table-II/three_edr_variant_anomaly_disappearance_standard.csv) | The expected alert field reproduces the published no-alert totals and intersections. Verifying the alert–anomaly contingency requires the observed alert and anomaly decisions for each case and product. |
 
 ## Figure 2
 
@@ -22,7 +22,7 @@ The submitted panel comes from page 6 of the manuscript. The Overleaf PDF preser
 | −30 s | 9.0104 | ≈7.4104 |
 | −26 s | 9.4146 | ≈7.8146 |
 
-Q1 and Q3 in the submitted panel are also about 1.60 lower than the archived values in these two bins. The historical Falcon script uses a threshold of 4.924742305279, displayed as 4.92. The submitted panel labels it 5.52. The source of the final two bins and the final threshold calculation remains to be established.
+Q1 and Q3 in the submitted panel are also about 1.60 lower than the archived values in these two bins. The Figure 3 script redraws the Falcon threshold at 5.52, the value labeled in the submitted panel. The historical exports in `plots/` used 4.924742305279. The final calibration record and the source of the two revised Kaspersky bins remain unavailable.
 
 ## Figure 4
 
@@ -31,6 +31,8 @@ Each v7 CSV has 16 rows and 61 one-second bins from −30 s to +30 s. The script
 ## Table II
 
 Each of the three products has 16 case records. Grouping rows where `variant_alert_expected` equals `no` gives 14 for Falcon, 6 for Kaspersky and 4 for Elastic. Matching the case indices across products yields 5 for Falcon/Kaspersky, 3 for Falcon/Elastic and 0 for Kaspersky/Elastic, with no three-way intersection. The `var_anomaly_disappeared` field records a historical disappearance criterion. The observed alerts and the exact anomaly criterion used for Table II still need to be linked to these case indices.
+
+[Manuscript contingency counts](table-II/manuscript_contingency_counts.csv) transcribes the four joint counts per product from Section V-E and Table II (pages 6–7). For Kaspersky the manuscript reports six variants with no alert, two with no anomaly and four with an anomaly. It gives no case IDs for these four observations. The case CSV reserves `table_ii_observed_alert` and `table_ii_anomaly_present` for the final decisions (`yes` or `no`); a blank means the decision has not been verified for that product and case. Use `edr` and the shared `row` as the lookup key.
 
 ## Historical plots
 

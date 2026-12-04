@@ -1,0 +1,4 @@
+product,alert_absent_anomaly_absent,alert_absent_anomaly_present,alert_present_anomaly_absent,alert_present_anomaly_present
+Falcon,13,1,0,2
+Kaspersky,2,4,2,8
+Elastic,4,0,1,11
