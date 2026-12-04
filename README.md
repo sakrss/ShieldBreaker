@@ -145,10 +145,12 @@ snapshot, returned model and response ID. Pass `--prompt-file` to load a saved
 UTF-8 prompt verbatim with either semantic command. The derived
 `annotated-manifest.json` can be used directly with `shieldbreaker analyze`.
 
-The bundled prompt was written for this implementation. The inspected archive
-did not contain the original RQ2 prompt, the logs and model responses for its
-50 cases, or the individual human assessments. Verification of the reported
-40/9/1 ratings requires those records.
+The authors identify [`SEMANTIC_PROMPT` in `analysis/semantics.py`](src/shieldbreaker/analysis/semantics.py)
+as the fixed prompt used for the 50-case RQ2 study in Section V-C. Its UTF-8
+SHA-256 is `1449a34c14a2d1e02c9dc567fea39698fabfbf05e5d5409ea20f4f21d30a090b`.
+The case logs, model responses and individual human assessments are unavailable
+in this repository. Reviewing the reported 40 high, 9 medium and 1 low ratings
+at case level requires those records.
 
 ```bash
 shieldbreaker analyze --manifest datasets/manifest.json --model gpt2 \
@@ -217,9 +219,10 @@ reported Table VI F1 values and acceptance counts match the archive.
 
 The public archive contains synthetic observations and results for Table IV,
 Figures 5 and 6, and Tables V and VI. The commercial EDR logs, historical model
-checkpoints, and Table I candidate inventories are unavailable in this repository.
-The original RQ2 prompt, model outputs, and case-level assessments are also
-unavailable. The offline audit commands accept externally supplied de-identified
+checkpoints, and Table I candidate inventories and held-out match records are
+unavailable in this repository. The RQ2 prompt is available in the source file
+linked above. The model outputs and case-level assessments are unavailable.
+The offline audit commands accept externally supplied de-identified
 records and compute results before comparing them with the published counts.
 
 ```bash
