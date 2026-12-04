@@ -176,8 +176,7 @@ the bin-level p99.5 and leaving missing bins as `null`. A zero
 eligible-trace denominator produces JSON `null`, not zero. Re-running recomputes
 support rather than adding the same executions again.
 
-Without the unavailable record-level commercial inventory, summaries use
-**behavior categories** as their unit. They must not be compared as if they were
+Behavior categories must not be compared as if they were
 the historical 25/28/33 candidate inventories. Supply an actual external inventory
 with `--inventory` to preserve candidate IDs, including distinct candidates that
 share a behavior category:
