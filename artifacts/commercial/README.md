@@ -34,6 +34,8 @@ Each of the three products has 16 case records. Grouping rows where `variant_ale
 
 ## Historical plots
 
+The [May 2026 plotting-session excerpts](plotting-session-excerpts/) preserve nine Top-10 boxplot records, 21 one-second summary records and nine heatmap rows. Each excerpt links to the corresponding historical input and explains its relationship to the submitted figure.
+
 The historical scripts use Matplotlib and NumPy. Input and output paths in the Figure 2 and Figure 3 script copies are relative to their respective folders. The Figure 4 script uses the directory layout from the v7 bundle. Historical plot exports are included alongside the inputs. The Figure 2 and Figure 3 scripts write new plots to `redrawn/`. The v7 script writes to its existing `output/` directory.
 
 ## Other commercial results

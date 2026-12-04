@@ -1,0 +1,10 @@
+product,source_data_row,condition,window_count_total,k_requested,k_used,top10_mean_window_max_event_nll
+Elastic,1,Baseline,40,10,10,10.542112731933594
+Elastic,2,Baseline,19,10,10,10.343998336791993
+Elastic,3,Baseline,17,10,10,9.654724645614625
+Elastic,4,Benign,20,10,10,13.279388904571533
+Elastic,5,Benign,24,10,10,12.847996711730957
+Falcon,1,Baseline,9,10,9,9.298475318484837
+Falcon,2,Baseline,11,10,10,9.05226502418518
+Kaspersky,1,Baseline,56,10,10,12.84574728012085
+Kaspersky,2,Baseline,19,10,10,10.343998336791993
