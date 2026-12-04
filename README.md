@@ -4,7 +4,6 @@ Differential characterization of endpoint-security runtime behavior. The analysi
 unit is a recurrent **behavior–anomaly temporal co-occurrence**, not an inferred
 vendor detection rule or a persistent cross-execution response identity.
 
-
 ## Install
 
 Python 3.10+:
@@ -130,10 +129,26 @@ IDs (the original `GlobalID`, or the one-based input-record index if absent):
 }
 ```
 
-The source repository did not contain the historical prompt, so the fixed prompt
-here implements the paper's evidence constraints and has its own SHA-256 identity.
-It is not represented as the original historical prompt. Human confidence ratings
-remain separate from model-generated annotations.
+For a new semantic reconstruction run, install the `semantic` extra and make
+`OPENAI_API_KEY` available to the CLI. This command sends the stimulus logs,
+including recorded arguments, to the OpenAI Responses API. Use a manifest that
+points to logs you can share with the service.
+
+```bash
+pip install -e '.[semantic]'
+shieldbreaker semantic-reconstruct --manifest datasets/manifest.json \
+  --output-dir runs/semantic_reconstruction
+```
+
+The run saves the exact prompt, its SHA-256, the input hash, requested model
+snapshot, returned model and response ID. Pass `--prompt-file` to load a saved
+UTF-8 prompt verbatim with either semantic command. The derived
+`annotated-manifest.json` can be used directly with `shieldbreaker analyze`.
+
+The bundled prompt was written for this implementation. The inspected archive
+did not contain the original RQ2 prompt, the logs and model responses for its
+50 cases, or the individual human assessments. Verification of the reported
+40/9/1 ratings requires those records.
 
 ```bash
 shieldbreaker analyze --manifest datasets/manifest.json --model gpt2 \
@@ -182,13 +197,16 @@ verifies real-world functional equivalence. Synthetic response matching is
 separate from the commercial within-execution temporal association.
 
 Every study saves fresh observations, frozen parameters, decisions and metrics.
-The paper's reported result cells are **not embedded in code**. The public source
-lacked the original synthetic programs, detailed RNG draw order, some motif/filler
-conventions, and confirmation/adaptation seeds. These implementations follow the
-stated designs with explicit deterministic choices; they are not byte-for-byte
-recovered historical experiments and do not promise the published numerical cells.
-Original commercial traces, trained checkpoints, record-level inventories and
-original synthetic programs are needed to audit those historical measurements.
+The current adaptation study emits synthetic API symbol sequences, remaps their
+response symbols under representation drift, and reconstructs the signature decoder
+from labeled controls. The target truth table is preserved.
 
-Keep `datasets/`, `models/`, and `runs/` local. The repository contains source,
-tests and configuration only; manuscript files are not changed by any command.
+The [reproduction directory](reproduction/) contains the archived synthetic
+programs and records recovered from the manuscript source package. Its replay
+command checks the regenerated CSVs for Table IV, Fig. 5, Fig. 6, Table V and
+Table VI. The historical adaptation script uses binary signature inversion and
+the current adaptation command implements the token remapping described above.
+Historical commercial measurements require their original traces, checkpoints
+and candidate inventory.
+
+Keep `datasets/`, `models/`, and `runs/` local.

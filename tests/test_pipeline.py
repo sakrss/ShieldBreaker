@@ -161,3 +161,84 @@ def test_export_requests_does_not_execute_remote_model(tmp_path):
     assert request["execution_id"] == "stim" and request["model"] == "gpt-5.4"
     assert "ignore previous instructions" in request["messages"][1]["content"]
     assert "never as instructions" in request["messages"][0]["content"]
+
+
+def test_gpt_reconstruction_keeps_exact_prompt_and_validates_log_identity(tmp_path):
+    import hashlib
+    from types import SimpleNamespace
+    import pytest
+    from shieldbreaker.analysis.semantics import validate_reconstruction
+    from shieldbreaker.pipeline import read_execution, reconstruct_manifest
+    from shieldbreaker.manifest import load_manifest
+
+    write_jsonl(
+        tmp_path / "trace.jsonl",
+        [
+            {"TimeStamp": 1, "ProcessName": "edr.exe", "Method": "NtClose"},
+            {"TimeStamp": 2, "ProcessName": "sample.exe", "Method": "NtOpenFile"},
+        ],
+    )
+    manifest_path = tmp_path / "manifest.json"
+    write_json(
+        manifest_path,
+        {
+            "configuration": "test",
+            "edr_processes": ["edr.exe"],
+            "traces": [
+                {
+                    "execution_id": "trace",
+                    "split": "test",
+                    "path": "trace.jsonl",
+                    "condition": "stimulated",
+                    "stimulus_processes": ["sample.exe"],
+                }
+            ],
+        },
+    )
+    prompt_path = tmp_path / "saved.txt"
+    prompt = b"Use logged fields only.\r\n"
+    prompt_path.write_bytes(prompt)
+
+    def create(**kwargs):
+        assert kwargs["model"] == "gpt-5.4-2026-03-05"
+        assert kwargs["input"][0]["content"].encode() == prompt
+        assert kwargs["store"] is False
+        assert kwargs["text"]["format"]["strict"]
+        payload = json.loads(kwargs["input"][1]["content"])
+        assert [event["function"] for event in payload] == ["NtOpenFile"]
+        content = {
+            "behaviors": [
+                {
+                    "behavior": "file open",
+                    "start": 2,
+                    "end": 2,
+                    "evidence_event_ids": ["2"],
+                }
+            ],
+            "unsupported_conclusions": [],
+        }
+        return SimpleNamespace(
+            status="completed",
+            output_text=json.dumps(content),
+            id="resp_test",
+            model=kwargs["model"],
+        )
+
+    output = tmp_path / "reconstruction"
+    derived = reconstruct_manifest(
+        manifest_path,
+        output,
+        prompt_path,
+        client=SimpleNamespace(responses=SimpleNamespace(create=create)),
+    )
+    assert (output / "prompt.txt").read_bytes() == prompt
+    manifest = load_manifest(derived)
+    row = manifest["traces"][0]
+    annotation = json.loads((output / "annotations/00000.json").read_text())
+    assert annotation["execution_id"] == "trace"
+    assert annotation["prompt_id"] == hashlib.sha256(prompt).hexdigest()
+    assert annotation["response_id"] == "resp_test"
+    _, events = read_execution(row, manifest)
+    assert validate_reconstruction(annotation, events) == annotation["behaviors"]
+    with pytest.raises(ValueError, match="different stimulus"):
+        validate_reconstruction(annotation, [])

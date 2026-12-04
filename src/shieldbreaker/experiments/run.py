@@ -24,7 +24,7 @@ def run_studies(study, output_dir):
             {
                 "python": platform.python_version(),
                 "numpy": numpy.__version__,
-                "source": "new synthetic implementation following stated design; original program unavailable",
+                "source": "current implementation; see reproduction/ for the recovered manuscript scripts",
             },
         )
         print(f"Running {name} -> {path}", flush=True)
