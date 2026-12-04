@@ -217,6 +217,8 @@ reported Table VI F1 values and acceptance counts match the archive.
 
 ## Commercial evidence and audit
 
+The [commercial figure and record index](artifacts/commercial/) links the artwork for Figures 2–4, historical plotting inputs and a 48-row case summary associated with Table II. It documents the differences between the historical inputs and the submitted figures. The [Table I workbook](examples/table-i/) contains synthetic examples for preparing the two audit files.
+
 The public archive contains synthetic observations and results for Table IV,
 Figures 5 and 6, and Tables V and VI. The commercial EDR logs, historical model
 checkpoints, and Table I candidate inventories and held-out match records are
