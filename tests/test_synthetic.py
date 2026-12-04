@@ -1,4 +1,10 @@
 from collections import Counter
+import json
+from pathlib import Path
+from zipfile import ZipFile
+
+import pytest
+
 from shieldbreaker.experiments.signatures import window_grid, trigrams
 from shieldbreaker.experiments.discrimination import (
     reference_motifs,
@@ -70,8 +76,6 @@ def test_logic_grammar_and_total_adaptation_budget(tmp_path):
     labels = evaluate_rule(INPUTS, (2, 5), "OR")
     assert fit_hypothesis(INPUTS, labels) == ((2, 5), "OR")
     run(tmp_path, seeds=[20261021], budgets=(16,))
-    import json
-
     rows = [
         json.loads(line)
         for line in (tmp_path / "models.jsonl").read_text().splitlines()
@@ -99,3 +103,33 @@ def test_representation_drift_changes_tokens_and_preserves_semantic_labels():
     calibrated = calibrate_decoder(observed_controls, controls)
     assert np.array_equal(decode(drifted, calibrated), decode(ordinary, BASE_DECODER))
     assert not np.array_equal(decode(drifted, BASE_DECODER), truth)
+
+
+def test_token_adaptation_reproduces_all_table_vi_cells(tmp_path):
+    archive = Path(__file__).resolve().parents[1] / "reproduction/reference-records.zip"
+    with ZipFile(archive) as reference:
+        archived = json.loads(reference.read("advanced_data/summary.json"))["transfer"]
+    result = run(tmp_path)
+    settings = {
+        "Same logic": "same_logic",
+        "New predicate": "new_predicate",
+        "Unseen OR logic": "unseen_or",
+        "Unmodeled XOR": "unmodeled_xor",
+        "Response drift": "response_drift",
+    }
+    actual = {
+        (row["condition"], row["fitting_observations"]): row
+        for row in result["cells"]
+        if row["method"] != "fixed_signature"
+    }
+    assert len(actual) == 20
+    assert result["observation_format"] == "synthetic_api_signature_tokens"
+    for reference in archived:
+        if reference["adapter"] == "Fixed signature":
+            continue
+        key = settings[reference["setting"]], reference["budget"]
+        row = actual.pop(key)
+        assert row["models"] == reference["total"]
+        assert row["accepted"] == reference["accepted"]
+        assert row["offline_f1_including_abstentions"] == pytest.approx(reference["f1_all"])
+    assert not actual

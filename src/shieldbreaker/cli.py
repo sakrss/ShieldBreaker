@@ -56,6 +56,13 @@ def main(argv=None):
         ],
     )
     sim.add_argument("--output-dir", required=True)
+    audit = sub.add_parser("audit-paper", help="Recompute results from supplied study records")
+    audits = audit.add_subparsers(dest="result", required=True)
+    table_i = audits.add_parser("table-i", help="Recompute Table I from de-identified records")
+    table_i.add_argument("--inventory", required=True, help="Candidate inventory JSONL")
+    table_i.add_argument("--matches", required=True, help="Held-out candidate/trace matches JSONL")
+    rq2 = audits.add_parser("rq2", help="Recompute RQ2 from human assessment records")
+    rq2.add_argument("--ratings", required=True, help="Case-level final human ratings JSONL")
     args = parser.parse_args(argv)
     if args.command == "analyze":
         from shieldbreaker.pipeline import run_analysis
@@ -82,6 +89,20 @@ def main(argv=None):
         from shieldbreaker.pipeline import reconstruct_manifest
 
         print(reconstruct_manifest(args.manifest, args.output_dir, args.prompt_file))
+    elif args.command == "audit-paper":
+        from shieldbreaker.analysis.paper_audit import rq2_summary, table_i_summary
+        from shieldbreaker.traces import read_records
+
+        try:
+            if args.result == "table-i":
+                summary = table_i_summary(
+                    read_records(args.inventory), read_records(args.matches)
+                )
+            else:
+                summary = rq2_summary(read_records(args.ratings))
+        except (OSError, ValueError) as error:
+            audit.error(str(error))
+        print(json.dumps(summary, indent=2))
     else:
         from shieldbreaker.experiments.run import run_studies
 

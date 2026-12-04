@@ -197,16 +197,51 @@ verifies real-world functional equivalence. Synthetic response matching is
 separate from the commercial within-execution temporal association.
 
 Every study saves fresh observations, frozen parameters, decisions and metrics.
-The current adaptation study emits synthetic API symbol sequences, remaps their
-response symbols under representation drift, and reconstructs the signature decoder
-from labeled controls. The target truth table is preserved.
+The adaptation study emits synthetic API symbol sequences, swaps the response
+symbols under representation drift, and recalibrates the decoder from 16 labeled
+controls. It uses the Table VI seeds, discovery and target pairs, and observation
+draw order. The 16/64/128 fitting budgets use prefixes of the same 128-observation
+pool. The target truth table is preserved. Run `shieldbreaker simulate adaptation
+--output-dir runs/table_vi` to obtain the 20 Table VI cells and the token logs.
 
 The [reproduction directory](reproduction/) contains the archived synthetic
 programs and records recovered from the manuscript source package. Its replay
 command checks the regenerated CSVs for Table IV, Fig. 5, Fig. 6, Table V and
-Table VI. The historical adaptation script uses binary signature inversion and
-the current adaptation command implements the token remapping described above.
-Historical commercial measurements require their original traces, checkpoints
-and candidate inventory.
+Table VI. See the [version-pinned synthetic archive](https://github.com/sakrss/ShieldBreaker/tree/3550d49d7242774d2aa864df986ce3a243684ea8/reproduction)
+for the published reference records. The historical Table VI script represents
+drift as binary signature inversion. In the token-level run, decoding the swapped
+symbols with the original decoder yields the same inverted bits, and its
+reported Table VI F1 values and acceptance counts match the archive.
+
+## Commercial evidence and audit
+
+The public archive contains synthetic observations and results for Table IV,
+Figures 5 and 6, and Tables V and VI. The commercial EDR logs, historical model
+checkpoints, and Table I candidate inventories are unavailable in this repository.
+The original RQ2 prompt, model outputs, and case-level assessments are also
+unavailable. The offline audit commands accept externally supplied de-identified
+records and compute results before comparing them with the published counts.
+
+```bash
+shieldbreaker audit-paper table-i --inventory candidates.jsonl --matches held-out-matches.jsonl
+shieldbreaker audit-paper rq2 --ratings ratings.jsonl
+```
+
+- Table I inventory: one row per reported candidate or random pseudo-pattern,
+  including inactive candidates, with `product` (`Falcon`, `Kaspersky`, or
+  `Elastic`), `method` (`proposed` or `random`), and `candidate_id`.
+- Table I matches: same three fields plus a pseudonymous `trace_id` and a JSON
+  boolean `overlap`. Supply one row per candidate present in a held-out trace.
+  Set `overlap` to true when at least one occurrence of that candidate overlaps
+  an anomaly in the trace. A trace contributes at most once to each rate's
+  numerator and denominator, even if several candidates occur.
+- RQ2 ratings: one row per assessed case with pseudonymous `case_id` and the
+  final human `rating` (`high`, `medium`, or `low`). The resulting tally
+  verifies the arithmetic from supplied ratings. Reviewing how the ratings were
+  assigned also requires the original prompt, case records, reconstruction
+  outputs, and evaluation rubric.
+
+The audit compares supplied records with the paper. A numerical match alone
+cannot establish that an input ledger came from the historical study.
 
 Keep `datasets/`, `models/`, and `runs/` local.

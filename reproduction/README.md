@@ -28,7 +28,7 @@ provides the historical summaries as well as the CSVs.
 
 The Table VI archive models response drift by reversing the observed binary
 signature while preserving the latent labels. The current
-`shieldbreaker simulate adaptation` implementation records synthetic API token
-sequences and remaps the response symbols explicitly. Use the archived replay to
-audit the published Table VI cells and the current command to evaluate the
-token-level implementation.
+`shieldbreaker simulate adaptation` implementation uses the same experiment
+draws with synthetic API token sequences. Swapping the two response symbols
+produces the same inversion under the original decoder. The token-level run
+recreates the published mean F1 and acceptance count for all 20 Table VI cells.

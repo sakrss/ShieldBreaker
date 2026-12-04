@@ -7,8 +7,9 @@ from shieldbreaker.analysis.evaluation import classification_metrics
 from shieldbreaker.traces import write_json, write_jsonl
 
 PAIRS = tuple(combinations(range(6), 2))
-HYPOTHESES = tuple((pair, operator) for pair in PAIRS for operator in ("AND", "OR"))
+HYPOTHESES = tuple((pair, operator) for operator in ("AND", "OR") for pair in PAIRS)
 INPUTS = np.array(list(product((0, 1), repeat=6)), dtype=bool)
+PAPER_SEEDS = range(20261001, 20261006)
 RESPONSE_SIGNATURES = (
     ("API_BEGIN", "API_STATE_A", "API_END"),
     ("API_BEGIN", "API_STATE_B", "API_END"),
@@ -67,11 +68,13 @@ def decode(traces, decoder):
 def sample_observations(rng, count, pair, operator, symbol_map):
     x = INPUTS[rng.integers(len(INPUTS), size=count)]
     truth = evaluate_rule(x, pair, operator)
-    return x, response_traces(rng, truth, symbol_map)
+    return x, truth, response_traces(rng, truth, symbol_map)
 
 
-def run(output_dir, seeds=range(20261021, 20261026), budgets=(16, 64, 128)):
+def run(output_dir, seeds=PAPER_SEEDS, budgets=(16, 64, 128)):
     seeds = tuple(seeds)
+    budgets = tuple(budgets)
+    fitting_pool_size = max((128, *budgets))
     records, observations = [], []
     conditions = (
         "same_logic",
@@ -81,12 +84,11 @@ def run(output_dir, seeds=range(20261021, 20261026), budgets=(16, 64, 128)):
         "response_drift",
     )
     for seed in seeds:
-        rng = np.random.default_rng(seed)
-        pairs = rng.permutation(len(PAIRS))
-        discovery_pairs = [PAIRS[i] for i in pairs[:6]]
-        target_pairs = [PAIRS[i] for i in pairs[6:12]]
+        rng = np.random.default_rng(seed + 9000)
+        discovery_pairs = PAIRS[:6]
+        target_pairs = PAIRS[6:12]
         for rule, discovery_pair in enumerate(discovery_pairs):
-            x, discovery_traces = sample_observations(
+            x, _, discovery_traces = sample_observations(
                 rng, 192, discovery_pair, "AND", {}
             )
             labels = decode(discovery_traces, BASE_DECODER)
@@ -132,17 +134,21 @@ def run(output_dir, seeds=range(20261021, 20261026), budgets=(16, 64, 128)):
                         )["f1"],
                     }
                 )
+                # Match the Table VI draws. Each budget uses a prefix of one
+                # fitting pool and shares the validation set and controls.
+                fit_pool, _, fit_token_pool = sample_observations(
+                    rng, fitting_pool_size, pair, operator, symbol_map
+                )
+                validation_x, _, validation_traces = sample_observations(
+                    rng, 64, pair, operator, symbol_map
+                )
+                control_x, control_truth, control_traces = sample_observations(
+                    rng, 16, pair, operator, symbol_map
+                )
+                calibrated = calibrate_decoder(control_traces, control_truth)
                 for budget in budgets:
-                    fit_x, fit_traces = sample_observations(
-                        rng, budget, pair, operator, symbol_map
-                    )
-                    validation_x, validation_traces = sample_observations(
-                        rng, 64, pair, operator, symbol_map
-                    )
-                    # Labeled signature controls estimate response encoding, not a
-                    # new predicate. Both logical classes are represented.
-                    control_truth = np.tile([False, True], 8)
-                    control_traces = response_traces(rng, control_truth, symbol_map)
+                    fit_x = fit_pool[:budget]
+                    fit_traces = fit_token_pool[:budget]
                     observations.append(
                         {
                             "seed": seed,
@@ -153,6 +159,7 @@ def run(output_dir, seeds=range(20261021, 20261026), budgets=(16, 64, 128)):
                             "fitting_response_tokens": fit_traces,
                             "validation_inputs": validation_x.astype(int).tolist(),
                             "validation_response_tokens": validation_traces,
+                            "control_inputs": control_x.astype(int).tolist(),
                             "control_truth": control_truth.astype(int).tolist(),
                             "control_response_tokens": control_traces,
                             "target_pair": list(pair),
@@ -160,7 +167,6 @@ def run(output_dir, seeds=range(20261021, 20261026), budgets=(16, 64, 128)):
                             "response_symbol_map": symbol_map,
                         }
                     )
-                    calibrated = calibrate_decoder(control_traces, control_truth)
                     for method, decoder, control_count in [
                         ("adapted", calibrated, 16),
                         ("fixed_signature", BASE_DECODER, 0),
@@ -225,7 +231,7 @@ def run(output_dir, seeds=range(20261021, 20261026), budgets=(16, 64, 128)):
     result = {
         "experiment": "synthetic_predicate_adaptation",
         "seeds": list(seeds),
-        "seed_note": "Deterministic seeds for the token-level implementation",
+        "seed_note": "Table VI uses the listed seed plus 9000 for each RNG stream",
         "observation_format": "synthetic_api_signature_tokens",
         "response_noise_probability": 0.03,
         "hypotheses": len(HYPOTHESES),
